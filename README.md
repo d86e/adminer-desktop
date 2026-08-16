@@ -1,5 +1,9 @@
 # Adminer Desktop
 
+[![Release](https://img.shields.io/github/v/release/d86e/adminer-desktop)](https://github.com/d86e/adminer-desktop/releases)
+[![Downloads](https://img.shields.io/github/downloads/d86e/adminer-desktop/total)](https://github.com/d86e/adminer-desktop/releases)
+[![License](https://img.shields.io/github/license/d86e/adminer-desktop)](https://github.com/d86e/adminer-desktop/blob/main/LICENSE)
+
 **Adminer Desktop** is a macOS desktop application that wraps [Adminer](https://www.adminer.org/) — the legendary single-file PHP database management tool (`adminer.php`) — into a native app shell built with [Tauri 2](https://tauri.app/).
 
 No browser tab, no PHP installation, no Docker. Just download, open, and manage your databases.
