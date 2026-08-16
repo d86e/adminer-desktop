@@ -95,7 +95,6 @@ The DMG will be at `src-tauri/target/release/bundle/dmg/adminer_<version>_aarch6
 ### Project layout
 
 ```
-src/                     # Tauri frontend shell (HTML/CSS/JS)
 src-tauri/
 ├── src/main.rs          # Rust entry: menu, multi-window, PHP supervisor
 ├── php-app/             # adminer.php (renamed index.php) + adminer.css
