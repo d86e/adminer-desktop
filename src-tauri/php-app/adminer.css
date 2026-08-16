@@ -705,6 +705,7 @@ thead td::before, thead th::before {
 	padding-top: 8px;
 }
 #menu #dbs {
+	height: 28px;
 	border: none;
 	background: #6b57d1;
 	margin: 10px 22px 10px 18px;
@@ -845,6 +846,21 @@ input[type="submit"] {
     color: #ffffff;
     text-transform: uppercase;
 	font-weight: bold;
+}
+#dbs input[type="submit"] {
+	display: none;
+}
+#dbs input[name="db"] {
+	background: rgba(0,0,0,0);
+	border: none;
+	position: absolute;
+	top: 0px;
+	left: 26px;
+	text-align: right;
+	direction: rtl;
+}
+#dbs select[name="ns"]{
+	display: none;
 }
 a, a:link {
     color: #7962f2;

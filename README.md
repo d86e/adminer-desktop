@@ -10,12 +10,24 @@ No browser tab, no PHP installation, no Docker. Just download, open, and manage 
 
 ![Adminer Desktop main interface](3.png)
 
-*Main interface — UI styling is implemented via a custom `adminer.css` bundled with the app.*
+*Main interface — a heavily customized dark theme built on [Hydra Dark Theme for Adminer](https://github.com/Niyko/Hydra-Dark-Theme-for-Adminer), bundled as `adminer.css`.*
+
+## UI & Theming
+
+The interface is a **heavily customized dark theme** based on [Hydra Dark Theme for Adminer](https://github.com/Niyko/Hydra-Dark-Theme-for-Adminer) by Niyko (MIT License, Copyright (c) 2020 Niyko), with extensive detail-level refinements made for desktop use:
+
+- **Zero external dependencies** — the original theme's Google Fonts imports were removed. Everything renders offline with no network calls at runtime
+- **Fixed light-mode leftovers** — stray light backgrounds carried over from the original theme (`#FAFAFA`) were replaced, so the dark UI is fully consistent
+- **Desktop window adaptation** — viewport sizing, scrolling behavior and layout tuned for a native app window instead of a browser tab
+- **Fine-tuned interactions** — refined border radii, spacing, table row heights, button/input states and hover/focus styles across the whole UI
+- **Depth & hierarchy** — card-style surfaces with soft shadows replace flat panels, improving readability of complex admin screens
+
+The result ships as `adminer.css` bundled inside the app — swap the file and rebuild to restyle the entire UI.
 
 ## Features
 
 - 🗄️ **Full Adminer feature set** — manage MySQL/MariaDB, PostgreSQL, SQLite, MS SQL, Oracle, SimpleDB, Elasticsearch and more, exactly as in the web version
-- 🎨 **Custom UI** — the interface is restyled through a bundled `adminer.css`, giving the classic tool a modern desktop look
+- 🎨 **Custom dark UI** — heavily customized from the [Hydra Dark Theme for Adminer](https://github.com/Niyko/Hydra-Dark-Theme-for-Adminer) by Niyko: offline fonts, fixed light-mode leftovers, desktop-adapted layouts, fine-tuned interactions (see [UI & Theming](#ui--theming))
 - 📦 **Zero dependencies** — ships with its own embedded PHP 8.3 runtime, no XAMPP / MAMP / Homebrew needed
 - 🖥️ **Native macOS app** — Tauri 2 shell, native menus, Cmd+N multi-window support
 - 💾 **Self-healing backend** — the embedded PHP server auto-restarts within 1 second if it ever crashes
@@ -94,6 +106,7 @@ src-tauri/
 ## Credits & License
 
 - **Adminer** — created by [Jakub Vrána](https://www.vrana.cz/), website: https://www.adminer.org/. This app bundles `adminer.php` **v5.5.1**, which is dual-licensed under the **Apache License 2.0** or **GNU GPL v2** (your choice). See the [Adminer licensing page](https://www.adminer.org/en/license/) for details.
+- **Hydra Dark Theme for Adminer** — the dark UI is based on [Niyko's Hydra Dark Theme](https://github.com/Niyko/Hydra-Dark-Theme-for-Adminer) (MIT License, Copyright (c) 2020 Niyko), with custom optimizations. Its original license and attribution are preserved in the bundled `adminer.css` header.
 - **Tauri** — the app shell is built with Tauri 2 (MIT/Apache-2.0).
 
 The wrapper code in this repository (Rust shell + frontend) is released under the [Apache License 2.0](LICENSE). The bundled `adminer.php` remains under its original dual license and is the work of its respective authors.
