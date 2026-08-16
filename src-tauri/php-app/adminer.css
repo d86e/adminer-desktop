@@ -912,9 +912,13 @@ table{
 	background: #2f2b3f;
 }
 #content select {
+	-webkit-appearance: none;
+    appearance: none;
+    height: 35px;
+    vertical-align: top;
 	background: rgba(255,255,255,0.1);
 	color: #fff;
-	border-radius: 7px;
+	border-radius: 5px;
 }
 input:not([type]), input[type="number"], input[type="password"], input[type="search"], input[type="text"] {
 	background: rgba(255,255,255,0.1);
@@ -974,6 +978,7 @@ select option {
     background: #221f2e;
 }
 select[name="db"] option {
+	-webkit-appearance: none;
     background: #ffffff;
 }
 .message {
@@ -1046,6 +1051,7 @@ a[href="#import"]:hover{
 	margin: 10px;
 }
 #lang select {
+	-webkit-appearance: none;
 	background: #4c4665;
 	color: #fff;
 	position: relative;
@@ -1107,6 +1113,7 @@ a[href="#import"] {
 	display: inline-block;
 }
 .layout select[name='auth[driver]'] {
+	-webkit-appearance: none;
 	width: 100%;
 	max-width: 298px;
 }
@@ -1143,6 +1150,7 @@ input, textarea, .sqlarea{
 	background: rgb(34, 31, 46);
 }
 .editor #tables a.select{
+	-webkit-appearance: none;
 	float: initial;
 	width: 100%;
 }

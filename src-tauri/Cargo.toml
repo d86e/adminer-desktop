@@ -1,6 +1,6 @@
 [package]
 name = "adminer"
-version = "0.1.1"
+version = "0.1.2"
 description = "Adminer Desktop - a macOS desktop wrapper for adminer.php with an embedded PHP runtime"
 authors = ["Tommy <thf85@qq.com>"]
 edition = "2021"
