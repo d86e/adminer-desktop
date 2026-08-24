@@ -142,10 +142,9 @@ Adminer Desktop ships with a built-in MCP (Model Context Protocol) server, allow
 │  │  mcp_execute_ui_action  → URL Execution     │    │
 │  └─────────────────────┬───────────────────────┘    │
 │                        │                            │
-│              WebView eval() JS Injection            │
 │                        ▼                            │
 │  ┌─────────────────────────────────────────────┐    │
-│  │  adminer.js Driver Plugin (CSP bypass)      │    │
+│  │  adminer.js Driver Plugin                   │    │
 │  │  - __AI_GET_CONTEXT__   URL state parsing   │    │
 │  │  - __AI_SCAN_ELEMENTS__ Parameter map gen   │    │
 │  │  - __AI_DRIVER__        NAVIGATE/SUBMIT_FORM│    │
@@ -389,8 +388,7 @@ Returns all navigation actions (with parameter patterns and function description
 | Feature | Implementation |
 |---------|----------------|
 | MCP Server | Tauri-embedded HTTP server, fixed port 18789, bound to 127.0.0.1 |
-| Driver Deployment | Native JS plugin mechanism, `adminer.js` alongside `adminer.php`, auto-loaded per page |
-| CSP Bypass | `tauri::WebviewWindow::eval()` executes JS directly, bypassing page CSP restrictions |
+| Driver Deployment | Native JS plugin mechanism, `adminer.js` co-located with `adminer.php` |
 | Request Format | JSON-RPC 2.0, Content-Type: application/json |
 | CORS | Cross-origin support, AllowOrigin: Any |
 | Timeout Handling | eval_js default 30s timeout, with 5-retry mechanism |
