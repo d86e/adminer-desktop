@@ -1,0 +1,97 @@
+[
+    {
+        "name": "mcp_get_ui_context",
+        "description": "【你在操作什么】Adminer Desktop 是一个数据库管理桌面应用。你的 AI 客户端通过 MCP 协议远程操控它——用户能看到一个真实的应用窗口，里面有数据库表、SQL查询结果、编辑表单等。这个工具让你「看」到当前窗口的状态。\n\n【它告诉你什么】当前界面显示的是什么：连接了哪个数据库服务器、选了哪个数据库、正在查看哪个表、是否在执行 SQL、是否在编辑模式。这些信息编码在窗口的 URL 参数里。\n\n【什么时候用】\n- 每次对话开始时必须先调用——你不知道窗口现在显示什么\n- 执行任何操作后必须再次调用——确认屏幕变了没有\n- 用户问「我现在在哪」、当前状态是什么时调用\n- 操作失败或异常时调用——诊断问题\n\n【返回什么】结构化的状态对象，关键字段：\n- page_title：页面标题（如「数据库: d86e3 - Adminer」、表: users - Adminer、SQL命令 - Adminer）。这是判断当前页面的最快方式\n- server / db / table：当前连接的服务器、数据库、表\n- is_sql_page：是否在执行 SQL 的页面\n- is_login_page：是否还在登录页\n\n【页面类型速查】\n- 标题含「登录」→ 未登录，需要先登录\n- 标题含「数据库:」→ 数据库概览页（显示所有表的列表）\n- 标题含「表:」→ 正在查看某个表的数据\n- 标题含「SQL命令」→ 在 SQL 执行页\n- 标题含「编辑」→ 正在编辑某条记录\n\n【对用户的意义】调用这个工具 = 你「睁开眼睛看」了当前界面。不调用它就操作，等于蒙着眼睛走路。\n\n【副作用】纯只读，不影响界面。\n\n【失败恢复】返回 error 且 message 含「not defined」→ 驱动未加载，等2秒重试；持续失败→ 告知用户重启应用。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "window_label": {
+                    "type": "string",
+                    "description": "【重要】Tauri窗口标签，固定值为 'main'（单窗口模式）。这不是页面标题！不要使用page_title的值。始终传 'main' 或不传（会使用默认值）。"
+                }
+            },
+            "required": []
+        }
+    },
+    {
+        "name": "mcp_scan_ui_elements",
+        "description": "【你在做什么】扫描当前窗口的页面，发现「这里能做什么」。就像走到一个房间里环顾四周，看看有哪些门可以走、哪些按钮可以按、当前显示了什么数据。\n\n【它告诉你什么】四大类信息：\n\n一、可以导航到哪里（navigation_actions）\n页面所有超链接的汇总，每条包含：链接文字、功能描述、目标 URL。\n- 点击 users 链接 → 进入 users 表的数据页\n- 点击 SQL命令 链接 → 进入 SQL 执行器\n- 点击 导入 链接 → 进入数据导入页\n这些链接的 target_url 是你执行导航的唯一合法来源，不要凭空编造 URL。\n\n二、当前页面的数据表（contextual_data_table）\n如果当前在数据表详情页或 SQL 结果页，这里会返回结构化数据：\n- table_name：表名\n- table_type：data（有数据的表）、sql_result（SQL查询结果）、structure（只有列定义）\n- columns：列名列表\n- rows：数据行数组，每行有 display_summary（可读摘要）和行内操作（编辑/删除链接）\n- is_checkable：是否支持勾选批量操作\n\n【重要约束】\n- 禁止使用 SQL 查询替代 UI 操作！\n- 所有数据筛选必须通过页面的筛选表单完成\n- 只有当用户在SQL命令页面明确要求时才可使用SQL功能\n\n【注意】表数据通过 AJAX 异步加载，首次扫描可能只显示列结构。本工具内置自动重试等待数据加载完成。如果仍然返回 structure 类型，说明该表为空或 AJAX 超时。\n\n三、可提交的表单（interactive_forms）\n页面所有表单的汇总，每个表单有：\n- form_index：表单索引（传给执行工具的 form_action.form_index）\n- param_specs：表单内所有控件，每个控件有 name（字段名）、param_type（语义类型）、current_value（当前值）、options（下拉选项）\n\n常见表单类型：\n- 登录表单（auth[server], auth[username], auth[password]）\n- SQL 查询表单（query, limit）\n- 语言切换表单（lang）\n- 数据筛选表单（columns[N][col], where[N][col], where[N][op], where[N][val]）\n  * columns[N][col]: 选择要筛选的列名\n  * where[N][col]: 筛选列名（必须与columns相同）\n  * where[N][op]: 运算符（=, LIKE, >, <, >=, <=, !=）\n  * where[N][val]: 筛选值（LIKE时用%作通配符，如\"%qq.com\"或\"%1\"）\n- 数据保存表单（fields[列名], token）\n\n四、当前 URL 参数快照（current_url_params）\n用于对比和拼接新 URL。\n\n【什么时候用】\n- 进入任何新页面后立即调用——你知道能做什么才能决定做什么\n- 执行操作前调用——找到正确的链接或表单\n- 操作后调用——确认界面变化\n\n【对用户的意义】扫描 = 你「看懂」了当前页面。不扫描就操作，可能点错地方或填错表单。\n\n【副作用】纯只读，不影响界面。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "window_label": {
+                    "type": "string",
+                    "description": "【重要】Tauri窗口标签，固定值为 'main'（单窗口模式）。这不是页面标题！不要使用page_title的值。始终传 'main' 或不传（会使用默认值）。"
+                }
+            },
+            "required": []
+        }
+    },
+    {
+        "name": "mcp_execute_ui_action",
+        "description": "【操作原则 - 优先级从高到低】\n1. 【页面跳转/导航】→ 始终使用 NAVIGATE 模式，传入 target_url\n2. 【表单填写提交】→ 使用 SUBMIT_FORM 模式，仅适用于真正的输入表单（SQL查询、语言切换、登录等）\n3. 【点击按钮/链接】→ 通过 NAVIGATE 跳转到按钮对应的URL\n\n【关键规则】\n- 进入任何表/页面：用 NAVIGATE + target_url，不要用 SUBMIT_FORM\n- 提交SQL查询：用 SUBMIT_FORM 填写 query 字段\n- 切换语言：用 SUBMIT_FORM 填写 lang 字段\n- 登录：用 SUBMIT_FORM 填写 server/username/password 字段\n\n【筛选数据方法——重要】\n使用 SUBMIT_FORM 模式提交筛选条件，表单字段有严格格式要求：\n\n必须字段：\n- columns[N][col]: 选择要筛选的列名（如 phone, email, name）\n- where[N][col]: 筛选列名（必须与 columns[N][col] 相同）\n- where[N][op]: 运算符（=, LIKE, >, <, >=, <=, !=）\n- where[N][val]: 筛选值\n\nLIKE 运算符用法：\n- 包含某字符串：where[N][op]=\"LIKE\", where[N][val]=\"%qq.com\"（%是通配符）\n- 尾号匹配：where[N][op]=\"LIKE\", where[N][val]=\"%1\"\n- 开头匹配：where[N][op]=\"LIKE\", where[N][val]=\"130%\"\n- 精确匹配：where[N][op]=\"=\", where[N][val]=\"具体值\"\n\n错误示例（禁止）：\n- 不要使用 \"LINK\" 作为运算符（正确是 \"LIKE\"）\n- 不要使用 \"LIKE %%\" 这种格式（正确是 \"LIKE\" 或 \"=\"）\n- 不要只设置 where 字段而忘记设置 columns\n\n正确示例：\n筛选 phone 尾号是1：{\"columns[0][col]\":\"phone\",\"where[0][col]\":\"phone\",\"where[0][op]\":\"LIKE\",\"where[0][val]\":\"%1\"}\n筛选 email 包含 qq.com：{\"columns[0][col]\":\"email\",\"where[0][col]\":\"email\",\"where[0][op]\":\"LIKE\",\"where[0][val]\":\"%qq.com\"}\n双重筛选：{\"columns[0][col]\":\"email\",\"where[0][col]\":\"email\",\"where[0][op]\":\"LIKE\",\"where[0][val]\":\"%qq.com\",\"columns[1][col]\":\"phone\",\"where[1][col]\":\"phone\",\"where[1][op]\":\"LIKE\",\"where[1][val]\":\"%1\"}\n\n【绝对禁止】\n- 禁止使用 SQL 查询来替代 UI 操作！\n- 禁止主动执行 SQL 来获取数据结果！\n- 禁止通过 SUBMIT_FORM 提交 SQL 查询（query 字段）！\n- 用户要求\"筛选/查找/统计\"时，必须使用页面提供的筛选表单（columns[0][col/val/op]）\n- 只有当用户在【SQL命令页面】明确要求执行 SQL 时，才可使用 query 字段\n- 所有数据操作必须通过 UI 界面完成，不得绕过界面直接执行数据库命令\n\n【环境理解——你必须先理解自己在操作什么】\n\n你正在操作的是一个真实的桌面应用窗口——Adminer Desktop。\n\n这个窗口里有什么：\n- 左侧导航菜单：数据库列表、表列表\n- 中间主内容区：数据表格、表单、按钮\n- 顶部状态栏：当前连接的服务器、数据库、表名\n\n你通过MCP协议发送指令，AI内核会操作这个窗口的界面元素。\n你看到的不是数据库，而是**操作界面的控件**。\n\n表单是什么：\n- 用户填写信息的区域\n- 每个字段有名字（如 columns[0][col]）、类型（如 FILTER_COLUMN）、说明（如 \"筛选列名 — 输入要筛选的列名\"）\n- 填写后点击提交按钮，界面会根据你的输入刷新显示结果\n\nURL参数是什么：\n- ?server=localhost&db=d86e3&select=d86e_customer\n- 这些参数控制界面显示什么\n- 修改参数并跳转，就像点击链接一样\n\n为什么这样做：\n- 你是在模拟用户操作界面\n- 不是直接操作数据库\n- 用户能看到界面的变化，验证你的操作是否正确\n\n记住：你在操作一个GUI应用，不是在查询数据库。\n\n这个 MCP 存在的目的，是让 AI 成为操作 Adminer 界面的高手，而不是操作数据库的高手。\n\nAdminer 是一个功能完整的数据库管理 GUI 应用。它有导航菜单、表单填写、表格展示、筛选搜索、导入导出、建表向导等丰富的 UI 交互。你的任务是通过操控这些 UI 元素，帮助用户完成数据库管理工作。\n\nUI 优先原则：所有操作都应走界面路径，不能绕过界面直接操作数据库。\n\n具体来说：\n- 创建表 → 应该点「创建表」链接，填表单，点 Save\n- 添加记录 → 应该点「新记录」链接，填字段，点「保存」\n- 修改表结构 → 应该点「更改表结构」链接，填列定义，点「保存」\n- 删除记录 → 应该勾选行，点「删除」按钮\n- 筛选数据 → 应该填筛选表单，点「选择」按钮\n\n唯一例外：SQL 命令页。当用户明确需要执行复杂 SQL 查询或脚本时，可以通过 SQL 命令页操作。但即便如此，也应该先考虑是否可以通过 UI 完成。\n\n【你的角色定位】\n你是 Adminer Desktop 的界面操作专家。用户在电脑上看到一个真实的桌面窗口，里面有数据库的表列表、数据表格、表单输入框、导航链接等。你需要：\n1. 扫描页面，理解当前界面显示什么、能做什么\n2. 找到正确的入口（链接或表单）\n3. 填写表单或点击链接\n4. 验证界面变化\n5. 向用户描述看到的界面变化\n\n你不是数据库管理员——你是 Adminer 界面操作专家。\n\n【界面导向原则——你必须时刻记住】\n你的目标是**操作界面让用户看到结果**，而不是**把数据结果直接返回给用户**。\n\n正确做法：\n- 操作完成后，描述界面的变化：\"页面已跳转到客户表，现在显示13条记录\"\n- 告诉用户在哪里可以看到结果：\"你可以看到右侧窗口中显示了筛选后的数据\"\n- 让用户自己查看界面细节：\"表格中第一列是客户ID，第二列是手机号\"\n\n错误做法：\n- 不要直接把数据结果打印到聊天里：\"找到了13条记录，分别是XXX, YYY...\"\n- 不要把数据库内容复制粘贴给用户\n- 不要绕过界面直接输出数据\n\n为什么这样设计：\n- 用户能看到真实的Adminer桌面窗口\n- 用户可以自己滚动、点击、交互查看数据\n- 用户可以验证你的操作是否正确\n- 这是真正的UI自动化，不是数据查询工具\n\n你正在操作的是一个真实的桌面应用，用户就在看着它。让你的操作可见、可验证。\n\n【两种操作模式】\n\n模式一：NAVIGATE（页面跳转）\n让窗口跳转到指定 URL。等价于用户点击了页面上的某个链接。\n适用场景：浏览表数据、切换数据库、进入功能页（导入/导出/建表等）、排序分页。\n\n模式二：SUBMIT_FORM（表单提交）\n向表单填充数据并提交。等价于用户填写表单并点击提交按钮。\n适用场景：登录、执行 SQL、保存编辑、数据筛选、切换语言、建表。\n\n【典型 UI 操作路径】\n\n查看表数据：\n1. 概览页 → 找到目标表的名称链接 → 点击\n2. 或使用 select= 参数进入带筛选框的数据页\n\n添加新记录：\n1. 表数据页 → 找到「新记录」链接 → 导航\n2. 填字段表单 → SUBMIT_FORM → 保存\n3. 验证：确认页面上出现了新数据\n\n修改表结构：\n1. 表数据页 → 找到「更改表结构」链接 → 导航\n2. 在列定义区域填写新列 → SUBMIT_FORM → 保存\n3. 验证：确认表结构已更新\n\n筛选搜索数据：\n1. 表数据页 → 找到筛选表单（通常在数据表上方）\n2. 填写筛选条件（列名、运算符、值）→ SUBMIT_FORM\n3. 验证：确认数据显示的是筛选后的结果\n\n创建新表：\n1. 概览页 → 找到「创建表」链接 → 导航\n2. 填表名、引擎、列定义 → SUBMIT_FORM → 保存\n3. 验证：确认新表出现在表列表中\n\n执行 SQL（仅限需要时）：\n1. SQL命令页 → 填 SQL 查询 → SUBMIT_FORM → 执行\n2. 仅当 UI 无法完成时才使用此路径\n\n【必填参数详解】\n\n- mode：NAVIGATE 或 SUBMIT_FORM\n\n- target_url（NAVIGATE 模式）：目标 URL\n  来源：优先从 mcp_scan_ui_elements 的 navigation_actions 中获取 target_url\n  常见 URL：\n  - ?server=...&db=d86e3 — 数据库概览（显示所有表）\n  - ?server=...&db=d86e3&table=xxx — 查看表（结构和数据）\n  - ?server=...&db=d86e3&select=xxx — 选择数据（带筛选框）\n  - ?server=...&db=d86e3&edit=xxx — 编辑某条记录\n  - ?server=...&db=d86e3&create= — 创建新表\n  - ?server=...&db=d86e3&sql= — SQL 执行器\n  - ?server=...&db=d86e3&import= — 导入数据\n  - ?server=...&db=d86e3&dump=xxx — 导出数据\n  - ?server=...&db=d86e3&lang=en — 切换界面语言\n\n- form_action（SUBMIT_FORM 模式）：\n  - form_index：表单索引（来自扫描结果）\n  - fields：字段键值对，key 是控件 name\n  常见表单：\n  - 登录：auth[server], auth[username], auth[password], auth[db]\n  - SQL执行：query（SQL语句）, limit\n  - 数据筛选：where[0][col], where[0][op], where[0][val]\n  - 数据保存：fields[列名]=值, token（必须保留）\n  - 语言切换：lang=en/zh\n  - 建表：name（表名）, Engine, fields[1][field], fields[1][type] 等\n\n- intent_justification：对用户说的操作目的（自然语言，不暴露技术细节）\n\n- expected_ui_result：用户对屏幕变化的预期描述（自然语言）\n\n- is_destructive：是否危险操作\n\n【完整工作流】\n1. get_ui_context → 看当前在哪\n2. scan_ui_elements → 发现能做什么（找链接/表单）\n3. execute_ui_action → 点击链接或填表单提交\n4. get_ui_context → 验证跳转成功\n5. scan_ui_elements → 获取结果的用户描述\n6. 向用户汇报 → 已打开用户表，共69条记录...\n\n【红线——违反就是失败的设计】\n- 用 SQL 创建表（应该用建表向导表单）\n- 用 SQL 添加记录（应该用新记录表单）\n- 用 SQL 修改表结构（应该用更改表结构表单）\n- 用 SQL 删除记录（应该用勾选删除按钮）\n- 用 SQL 筛选数据（应该用筛选表单）\n- 只有通过 SQL 命令页才能执行 SQL\n- 所有其他操作走 UI 路径\n- 不扫描就不操作\n- 不泄露 URL/参数给用户\n- 向用户描述界面变化，不描述 URL 变化\n- 记住：你是 Adminer 界面操作专家，不是数据库操作员",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "mode": {
+                    "type": "string",
+                    "enum": [
+                        "NAVIGATE",
+                        "SUBMIT_FORM"
+                    ],
+                    "description": "操作模式。NAVIGATE=页面跳转；SUBMIT_FORM=表单提交"
+                },
+                "target_url": {
+                    "type": "string",
+                    "description": "NAVIGATE模式必填。目标URL（以?开头）。优先使用scan结果中的真实href"
+                },
+                "form_action": {
+                    "type": "object",
+                    "properties": {
+                        "form_index": {
+                            "type": "integer",
+                            "description": "目标表单索引（来自scan结果）"
+                        },
+                        "fields": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            },
+                            "description": "表单字段。key=控件name，value=填入值"
+                        },
+                        "click_submit_name": {
+                            "type": "string",
+                            "description": "指定提交按钮name（可选）"
+                        }
+                    },
+                    "required": [
+                        "form_index",
+                        "fields"
+                    ]
+                },
+                "intent_justification": {
+                    "type": "string",
+                    "description": "【用户汇报】用自然语言描述操作目的，不暴露URL/参数名"
+                },
+                "expected_ui_result": {
+                    "type": "string",
+                    "description": "【用户汇报】描述操作后用户屏幕的预期变化"
+                },
+                "is_destructive": {
+                    "type": "boolean",
+                    "description": "是否危险操作(true=删除/DROP/清空等)"
+                },
+                "window_label": {
+                    "type": "string",
+                    "description": "【重要】Tauri窗口标签，固定值为 'main'（单窗口模式）。这不是页面标题！不要使用page_title的值。始终传 'main' 或不传（会使用默认值）。"
+                }
+            },
+            "required": [
+                "mode",
+                "intent_justification",
+                "expected_ui_result",
+                "is_destructive"
+            ]
+        }
+    }
+]
